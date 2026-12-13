@@ -1,0 +1,21 @@
+import sqlite3
+import pandas as pd
+
+conn = sqlite3.connect("data/factory.db")
+
+query = """
+SELECT ts,
+    date(ts, 'weekday 0', '-6 days') AS week_start,
+    count (*) as runs,
+    sum(is_fail) as fails,
+    round(avg(is_fail), 4) as fail_rate,
+    MIN(ts) as first_run,
+    MAX(ts) as last_run
+
+    FROM runs
+    GROUP BY week_start
+    ORDER BY week_start
+    limit 5
+    """
+print(pd.read_sql(query, conn))
+conn.close()

@@ -1,0 +1,58 @@
+import sqlite3
+import pandas as pd
+
+x = pd.read_csv("data/secom.data", sep=r"\s+", header=None)
+y = pd.read_csv("data/secom_labels.data", sep=r"\s+", header=None, names =["label", "timestamp"])
+
+#Runs table
+
+runs = y.copy()
+runs["run_id"] = runs.index + 1 #1 - 1567
+runs["ts"] = pd.to_datetime(runs["timestamp"], dayfirst=True).dt.strftime("%Y-%m-%d %H:%M:%S")
+runs["is_fail"] = (runs["label"] == 1).astype(int)
+runs = runs[["run_id", "ts", "label", "is_fail"]]
+
+#print(runs.head(5))
+#Sensor readings table
+
+x= x.copy()
+x["run_id"] = x.index + 1
+readings = x.melt(id_vars=["run_id"], var_name="sensor_id", value_name="value")
+readings["sensor_id"] = readings["sensor_id"].astype(int)
+
+#Joining tables in SQL
+
+conn = sqlite3.connect("data/factory.db")
+cur = conn.cursor()
+cur.execute("DROP TABLE IF EXISTS runs")
+cur.execute("DROP TABLE IF EXISTS sensor_readings")
+
+
+cur.execute("""CREATE TABLE runs (
+        run_id INTEGER PRIMARY KEY,
+        ts TEXT,
+        label INTEGER,
+        is_fail INTEGER
+    )
+""")
+
+cur.execute("""CREATE TABLE sensor_readings (
+    run_id INTEGER,
+    sensor_id INTEGER,
+    value REAL
+)
+""")
+
+runs.to_sql("runs", conn, if_exists="append", index=False)
+readings.to_sql("sensor_readings", conn, if_exists="append", index=False)
+conn.commit()
+
+#Sanity Checks
+
+print(pd.read_sql("SELECT COUNT(*) AS runs FROM runs", conn))
+print(pd.read_sql("SELECT is_fail, COUNT(*) AS n FROM runs GROUP BY is_fail", conn))
+print(pd.read_sql(
+    "SELECT COUNT(*) AS readings, "
+    "SUM(CASE WHEN value IS NULL THEN 1 ELSE 0 END) AS missing "
+    "FROM sensor_readings", conn))
+conn.close()
