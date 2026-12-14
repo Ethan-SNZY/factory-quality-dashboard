@@ -2,7 +2,7 @@
 
 A SQL + Streamlit analytics dashboard I built to study fail rates and sensor data quality on a semicondictor manufacturing line. The dashbaord is designed to answer two questions that a factory-floor analytics team may ask: "Is the quality stable?" and "Can we trust the data?".
 
-Live app (Pending)
+Live app (https://factory-quality-dashboard-e2dv9litujbffy55b3tzkn.streamlit.app/)
 
 ![Quality_Trend_Dashboard](docs/dashboard.png)
 
